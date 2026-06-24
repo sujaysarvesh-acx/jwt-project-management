@@ -1,0 +1,272 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Globals:
+  Function:
+    Timeout: 10
+    Runtime: nodejs22.x
+    Architectures:
+      - x86_64
+
+Resources:
+
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Users
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: employeeId
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: employeeId
+          KeyType: HASH
+
+  TasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Tasks
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: taskCode
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: taskCode
+          KeyType: HASH
+
+  RegisterFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/
+      Handler: handlers/auth/register.handler
+
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: Users
+
+      Events:
+        RegisterApi:
+          Type: Api
+          Properties:
+            Path: /register
+            Method: post
+
+    Metadata:
+      BuildMethod: esbuild
+
+      BuildProperties:
+        EntryPoints:
+          - handlers/auth/register.ts
+
+        Minify: true
+        Target: "es2020"
+        Sourcemap: false
+
+  LoginFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/
+      Handler: handlers/auth/login.handler
+
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: Users
+
+      Events:
+        LoginApi:
+          Type: Api
+          Properties:
+            Path: /login
+            Method: post
+
+    Metadata:
+      BuildMethod: esbuild
+
+      BuildProperties:
+        EntryPoints:
+          - handlers/auth/login.ts
+
+        Minify: true
+        Target: "es2020"
+        Sourcemap: false
+
+  CreateTaskFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/
+      Handler: handlers/tasks/createTask.handler
+
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: Tasks
+
+      Events:
+        CreateTaskApi:
+          Type: Api
+          Properties:
+            Path: /tasks
+            Method: post
+
+    Metadata:
+      BuildMethod: esbuild
+
+      BuildProperties:
+        EntryPoints:
+          - handlers/tasks/createTask.ts
+
+        Minify: true
+        Target: "es2020"
+        Sourcemap: false
+
+  GetTasksFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/
+      Handler: handlers/tasks/getTasks.handler
+
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: Tasks
+
+      Events:
+        GetTasksApi:
+          Type: Api
+          Properties:
+            Path: /tasks
+            Method: get
+
+    Metadata:
+      BuildMethod: esbuild
+
+      BuildProperties:
+        EntryPoints:
+          - handlers/tasks/getTasks.ts
+
+        Minify: true
+        Target: "es2020"
+        Sourcemap: false
+
+  GetTaskByIdFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/
+      Handler: handlers/tasks/getTaskById.handler
+
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: Tasks
+
+      Events:
+        GetTaskByIdApi:
+          Type: Api
+          Properties:
+            Path: /tasks/{taskCode}
+            Method: get
+
+    Metadata:
+      BuildMethod: esbuild
+
+      BuildProperties:
+        EntryPoints:
+          - handlers/tasks/getTaskById.ts
+
+        Minify: true
+        Target: "es2020"
+        Sourcemap: false
+
+  UpdateTaskFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/
+      Handler: handlers/tasks/updateTask.handler
+
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: Tasks
+
+      Events:
+        UpdateTaskApi:
+          Type: Api
+          Properties:
+            Path: /tasks/{taskCode}
+            Method: put
+
+    Metadata:
+      BuildMethod: esbuild
+
+      BuildProperties:
+        EntryPoints:
+          - handlers/tasks/updateTask.ts
+
+        Minify: true
+        Target: "es2020"
+        Sourcemap: false
+
+  DeleteTaskFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+      CodeUri: src/
+      Handler: handlers/tasks/deleteTask.handler
+
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: Tasks
+
+      Events:
+        DeleteTaskApi:
+          Type: Api
+          Properties:
+            Path: /tasks/{taskCode}
+            Method: delete
+
+    Metadata:
+      BuildMethod: esbuild
+
+      BuildProperties:
+        EntryPoints:
+          - handlers/tasks/deleteTask.ts
+
+        Minify: true
+        Target: "es2020"
+        Sourcemap: false
+
+Outputs:
+
+  RegisterApi:
+    Description: Register API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/register"
+
+  LoginApi:
+    Description: Login API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/login"
+
+  CreateTaskApi:
+    Description: Create Task API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/tasks"
+
+  GetTasksApi:
+    Description: Get Tasks API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/tasks"
+
+  GetTaskByIdApi:
+    Description: Get Task By ID API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/tasks/{taskCode}"
+
+  UpdateTaskApi:
+    Description: Update Task API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/tasks/{taskCode}"
+
+  DeleteTaskApi:
+    Description: Delete Task API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/tasks/{taskCode}"
